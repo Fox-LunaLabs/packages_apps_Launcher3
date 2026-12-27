@@ -182,7 +182,7 @@
             android:key="pref_workspace_unlock_animation"
             android:title="@string/workspace_unlock_animation_title"
             android:summary="@string/workspace_unlock_animation_summary"
-            android:defaultValue="true"
+            android:defaultValue="false"
             android:persistent="true"
             launcher:iconSpaceReserved="false" />
 

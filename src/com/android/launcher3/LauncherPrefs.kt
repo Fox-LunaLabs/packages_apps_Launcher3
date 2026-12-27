@@ -312,7 +312,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField val WORKSPACE_PAGE_TRANSITION = backedUpItem("pref_workspace_page_transition", "card")
         const val WORKSPACE_UNLOCK_STYLE_COLOROS = "coloros"
         const val WORKSPACE_UNLOCK_STYLE_IOS = "ios"
-        @JvmField val WORKSPACE_UNLOCK_ANIMATION = backedUpItem("pref_workspace_unlock_animation", true)
+        @JvmField val WORKSPACE_UNLOCK_ANIMATION = backedUpItem("pref_workspace_unlock_animation", false)
         @JvmField
         val WORKSPACE_UNLOCK_ANIMATION_STYLE =
             backedUpItem("pref_workspace_unlock_animation_style", WORKSPACE_UNLOCK_STYLE_COLOROS)
