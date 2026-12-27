@@ -323,8 +323,8 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         val WORKSPACE_UNLOCK_ANIMATION_INTENSITY =
             backedUpItem("pref_workspace_unlock_animation_intensity", 100)
         @JvmField val APP_DRAWER_CUSTOM_COLOR_LIGHT = backedUpItem("pref_app_drawer_custom_color_light", -1)
-        @JvmField val OVERSCROLL_STIFFNESS = backedUpItem("pref_overscroll_stiffness", 400)
-        @JvmField val OVERSCROLL_DAMPING_RATIO = backedUpItem("pref_overscroll_damping_ratio", 400)
+        @JvmField val OVERSCROLL_STIFFNESS = backedUpItem("pref_overscroll_stiffness", 350)
+        @JvmField val OVERSCROLL_DAMPING_RATIO = backedUpItem("pref_overscroll_damping_ratio", 350)
         @JvmField val OVERSCROLL_MAX_STRETCH = backedUpItem("pref_overscroll_max_stretch", 15)
         @JvmField val OVERSCROLL_VELOCITY_SCALE = backedUpItem("pref_overscroll_velocity_scale", 25)
         @JvmField val APP_DRAWER_CUSTOM_COLOR_DARK = backedUpItem("pref_app_drawer_custom_color_dark", -16777216)
