@@ -237,7 +237,7 @@
             android:summary="%s"
             android:entries="@array/app_animation_speed_entries"
             android:entryValues="@array/app_animation_speed_values"
-            android:defaultValue="normal"
+            android:defaultValue="medium"
             android:persistent="true"
             launcher:iconSpaceReserved="false" />
 
