@@ -42,6 +42,16 @@
     <dimen name="compact_search_bar_icon_text_gap">4dp</dimen>
     <dimen name="compact_search_bar_text_end_gap">20dp</dimen>
     <dimen name="compact_search_bar_text_size">16sp</dimen>
+    <dimen name="hotseat_music_chip_width">144dp</dimen>
+    <dimen name="hotseat_music_chip_min_width">128dp</dimen>
+    <dimen name="hotseat_music_chip_gap">10dp</dimen>
+    <dimen name="hotseat_music_chip_squish_padding">5dp</dimen>
+    <dimen name="hotseat_music_chip_art_size">26dp</dimen>
+    <dimen name="hotseat_music_chip_art_margin_start">5dp</dimen>
+    <dimen name="hotseat_music_chip_controls_margin_start">6dp</dimen>
+    <dimen name="hotseat_music_chip_controls_margin_end">6dp</dimen>
+    <dimen name="hotseat_music_chip_icon_size">18dp</dimen>
+    <dimen name="hotseat_music_chip_play_icon_size">20dp</dimen>
     
     <!-- Wallpaper carousel -->
     <dimen name="wallpaper_carousel_height">84dp</dimen>
