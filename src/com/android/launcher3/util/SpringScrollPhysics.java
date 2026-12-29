@@ -7,7 +7,7 @@ package com.android.launcher3.util;
 
 public final class SpringScrollPhysics {
     public static final SpringScrollPhysics DEFAULT =
-            new SpringScrollPhysics(true, 350f, 0.35f, 0.15f, 0.25f);
+            new SpringScrollPhysics(true, 500f, 0.5f, 0.15f, 0.25f);
 
     public final boolean enabled;
     public final float stiffness;
