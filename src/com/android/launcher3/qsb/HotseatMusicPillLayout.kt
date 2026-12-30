@@ -19,6 +19,13 @@ package com.android.launcher3.qsb
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import android.widget.LinearLayout
@@ -32,6 +39,15 @@ class HotseatMusicPillLayout @JvmOverloads constructor(
 
     private val pressWave = HotseatMusicPressWave(this)
     private var jellyAnimator: FolderJellyAnimator? = null
+    private val childOutline = Outline()
+    private val outlineRect = Rect()
+    private val outlineRectF = RectF()
+    private val outlineMaskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.BLACK
+    }
+    private val dstInLayerPaint = Paint().apply {
+        xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+    }
     var cornerRadiusPx: Float = 0f
 
     override fun dispatchDraw(canvas: Canvas) {
@@ -44,6 +60,39 @@ class HotseatMusicPillLayout @JvmOverloads constructor(
         ) { target ->
             super.dispatchDraw(target)
         }
+    }
+
+    override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+        if (!canvas.isHardwareAccelerated &&
+            child.clipToOutline &&
+            child.width > 0 &&
+            child.height > 0
+        ) {
+            childOutline.setEmpty()
+            child.outlineProvider?.getOutline(child, childOutline)
+            if (childOutline.getRect(outlineRect) && !outlineRect.isEmpty) {
+                val radius = childOutline.radius
+                val layer = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
+                val more = super.drawChild(canvas, child, drawingTime)
+                val maskLayer = canvas.saveLayer(
+                    0f, 0f, width.toFloat(), height.toFloat(), dstInLayerPaint,
+                )
+                canvas.translate(child.left.toFloat(), child.top.toFloat())
+                if (!child.matrix.isIdentity) {
+                    canvas.concat(child.matrix)
+                }
+                outlineRectF.set(outlineRect)
+                if (radius > 0f) {
+                    canvas.drawRoundRect(outlineRectF, radius, radius, outlineMaskPaint)
+                } else {
+                    canvas.drawRect(outlineRectF, outlineMaskPaint)
+                }
+                canvas.restoreToCount(maskLayer)
+                canvas.restoreToCount(layer)
+                return more
+            }
+        }
+        return super.drawChild(canvas, child, drawingTime)
     }
 
     fun triggerPressWaveFromChild(child: View) {
