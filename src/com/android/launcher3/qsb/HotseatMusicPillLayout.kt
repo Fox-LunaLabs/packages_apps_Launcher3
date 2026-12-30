@@ -69,7 +69,6 @@ class HotseatMusicPillLayout @JvmOverloads constructor(
         jellyAnimator?.takeIf { it.isRunning }?.reset()
     }
 
-    // The parent draws the backdrop blur at this view's scaled bounds, so it must redraw too.
     override fun setScaleX(scaleX: Float) {
         if (scaleX == this.scaleX) return
         super.setScaleX(scaleX)

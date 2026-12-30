@@ -94,12 +94,14 @@ class HotseatMusicChip @JvmOverloads constructor(
     private var artLoadGeneration = 0
 
     private var onActiveStateChangedListener: Runnable? = null
+    private var mediaChangedListener: Runnable? = null
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val mediaSessionManager: MediaSessionManager? =
         context.getSystemService(MediaSessionManager::class.java)
     private val sessionControllers = mutableListOf<MediaController>()
     private var activeController: MediaController? = null
+    private var activeMetadata: MediaMetadata? = null
     private var observingSessions = false
     private var observationGeneration = 0
 
@@ -172,6 +174,36 @@ class HotseatMusicChip @JvmOverloads constructor(
 
     fun getPillView(): View? = inner
 
+    internal fun getAlbumArtView(): View? = albumArt
+
+    internal fun getMediaController(): MediaController? = activeController
+
+    internal fun getMediaMetadata(): MediaMetadata? = activeMetadata
+
+    internal fun isPlaying(): Boolean = isPlaying
+
+    internal fun isBlurEnabled(): Boolean = blurEnabled
+
+    internal fun getBlurDepth(): Float = blurDepth
+
+    internal fun setMediaChangedListener(listener: Runnable?) {
+        mediaChangedListener = listener
+    }
+
+    internal fun setMorphAlpha(alpha: Float) {
+        val pill = inner ?: return
+        if (pill.alpha == alpha) return
+        pill.alpha = alpha
+        updateBlurState()
+        invalidate()
+    }
+
+    private fun openPanel() {
+        performClickHaptic()
+        inner?.cancelPressEffects()
+        HotseatMusicPanel.show(this)
+    }
+
     fun setOnActiveStateChangedListener(listener: Runnable?) {
         onActiveStateChangedListener = listener
     }
@@ -191,6 +223,9 @@ class HotseatMusicChip @JvmOverloads constructor(
             openMediaApp()
             true
         }
+
+        inner?.setOnClickListener { openPanel() }
+        albumArt?.setOnClickListener { openPanel() }
 
         inner?.setOnLongClickListener(longClickListener)
         albumArt?.setOnLongClickListener(longClickListener)
@@ -221,7 +256,7 @@ class HotseatMusicChip @JvmOverloads constructor(
         }
     }
 
-    private fun attachPressFeedback(button: View?, icon: View?) {
+    internal fun attachPressFeedback(button: View?, icon: View?) {
         if (button == null || icon == null) return
         button.setOnTouchListener { _, event ->
             when (event.actionMasked) {
@@ -238,11 +273,11 @@ class HotseatMusicChip @JvmOverloads constructor(
         }
     }
 
-    private fun performClickHaptic() {
+    internal fun performClickHaptic() {
         VibratorWrapper.INSTANCE.get(context).vibrate(VibratorWrapper.EFFECT_CLICK)
     }
 
-    private fun skipToPrevious() {
+    internal fun skipToPrevious() {
         val controls = activeController?.transportControls
         if (controls != null) {
             controls.skipToPrevious()
@@ -251,7 +286,7 @@ class HotseatMusicChip @JvmOverloads constructor(
         }
     }
 
-    private fun skipToNext() {
+    internal fun skipToNext() {
         val controls = activeController?.transportControls
         if (controls != null) {
             controls.skipToNext()
@@ -260,7 +295,7 @@ class HotseatMusicChip @JvmOverloads constructor(
         }
     }
 
-    private fun togglePlayPause() {
+    internal fun togglePlayPause() {
         val controls = activeController?.transportControls
         if (controls != null) {
             if (isPlaying) {
@@ -284,8 +319,7 @@ class HotseatMusicChip @JvmOverloads constructor(
         helper.sendMediaButtonEvent(up, true)
     }
 
-    private fun openMediaApp() {
-        val target: View = inner ?: this
+    internal fun openMediaApp(target: View = inner ?: this) {
         val controller = activeController
         val sessionActivity = controller?.sessionActivity
         if (sessionActivity != null) {
@@ -425,6 +459,7 @@ class HotseatMusicChip @JvmOverloads constructor(
         sessionControllers.forEach { it.unregisterCallback(controllerCallback) }
         sessionControllers.clear()
         activeController = null
+        activeMetadata = null
         currentArtKey = null
         artLoadGeneration++
         val wasActive = chipActive
@@ -434,6 +469,7 @@ class HotseatMusicChip @JvmOverloads constructor(
         if (notifyLayout && wasActive) {
             onActiveStateChangedListener?.run()
         }
+        mediaChangedListener?.run()
     }
 
     private fun updateSessions(controllers: List<MediaController>) {
@@ -465,6 +501,7 @@ class HotseatMusicChip @JvmOverloads constructor(
         if (wasActive != nowActive) {
             onActiveStateChangedListener?.run()
         }
+        mediaChangedListener?.run()
     }
 
     private fun selectBestController(controllers: List<MediaController>): MediaController? {
@@ -510,19 +547,9 @@ class HotseatMusicChip @JvmOverloads constructor(
 
     private fun hasDisplayableMetadata(metadata: MediaMetadata?): Boolean {
         if (metadata == null) return false
-        val title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE)
-            ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-        val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)
-            ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
-        return !title.isNullOrBlank() ||
-            !artist.isNullOrBlank() ||
+        return !metadata.displayTitle().isNullOrBlank() ||
+            !metadata.displayArtist().isNullOrBlank() ||
             extractRawArt(metadata) != null
-    }
-
-    private fun extractRawArt(metadata: MediaMetadata?): Bitmap? = metadata?.let {
-        it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-            ?: it.getBitmap(MediaMetadata.METADATA_KEY_ART)
-            ?: it.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
     }
 
     private fun updatePlayPauseIcon(playing: Boolean) {
@@ -546,6 +573,7 @@ class HotseatMusicChip @JvmOverloads constructor(
     private fun updateAlbumArt(controller: MediaController?) {
         val artView = albumArt ?: return
         if (controller == null) {
+            activeMetadata = null
             currentArtKey = null
             artView.setImageResource(R.drawable.ic_music_note_24dp)
             artView.imageTintList = ColorStateList.valueOf(getControlIconColor())
@@ -553,13 +581,10 @@ class HotseatMusicChip @JvmOverloads constructor(
         }
 
         val metadata = controller.metadata
+        activeMetadata = metadata
         val rawArt = extractRawArt(metadata)
-        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
-            ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
-            ?: ""
-        val artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
-            ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
-            ?: ""
+        val title = metadata?.displayTitle().orEmpty()
+        val artist = metadata?.displayArtist().orEmpty()
         val artKey = "${controller.packageName}:$title:$artist:${rawArt?.generationId ?: 0}"
         if (artKey == currentArtKey) return
         currentArtKey = artKey
@@ -594,28 +619,6 @@ class HotseatMusicChip @JvmOverloads constructor(
         }
     }
 
-    private fun scaleArtBitmap(source: Bitmap): Bitmap? {
-        if (source.isRecycled) return null
-        val sw = if (source.config == Bitmap.Config.HARDWARE) {
-            source.copy(Bitmap.Config.ARGB_8888, false) ?: return null
-        } else {
-            source
-        }
-        val longest = maxOf(sw.width, sw.height)
-        if (longest <= MAX_ART_PX) return sw
-        val scale = MAX_ART_PX.toFloat() / longest
-        val scaled = Bitmap.createScaledBitmap(
-            sw,
-            (sw.width * scale).toInt().coerceAtLeast(1),
-            (sw.height * scale).toInt().coerceAtLeast(1),
-            true,
-        )
-        if (sw !== source && sw !== scaled) {
-            sw.recycle()
-        }
-        return scaled
-    }
-
     private fun getControlIconColor(): Int =
         Themes.getAttrColor(context, android.R.attr.textColorPrimary)
 
@@ -637,11 +640,7 @@ class HotseatMusicChip @JvmOverloads constructor(
         val canBlur = blurDrawn && isBlurAvailable()
         val opacity = Utilities.boundToRange(LauncherPrefs.HOTSEAT_QSB_OPACITY.get(context), 0, 100)
         val alphaValue = Math.round(255f * opacity / 100f * (if (canBlur) 0.4f else 1f))
-        val baseColor = if (LauncherPrefs.DOCK_THEME.get(context)) {
-            Themes.getAttrColor(context, R.attr.qsbFillColorThemed)
-        } else {
-            Themes.getAttrColor(context, R.attr.qsbFillColor)
-        }
+        val baseColor = getSurfaceColor()
         val color = Color.argb(
             alphaValue,
             Color.red(baseColor),
@@ -679,7 +678,12 @@ class HotseatMusicChip @JvmOverloads constructor(
         pill.clipToOutline = cornerRadius > 0f
     }
 
-    private fun getCornerRadius(): Float =
+    internal fun getSurfaceColor(): Int = Themes.getAttrColor(
+        context,
+        if (LauncherPrefs.DOCK_THEME.get(context)) R.attr.qsbFillColorThemed else R.attr.qsbFillColor,
+    )
+
+    internal fun getCornerRadius(): Float =
         (resources.getDimension(R.dimen.compact_search_bar_height) / 2f) *
             (LauncherPrefs.SEARCH_RADIUS_SIZE.get(context) / 100f)
 
@@ -833,6 +837,7 @@ class HotseatMusicChip @JvmOverloads constructor(
         val interactive = shown > 0.5f
         inner?.isClickable = interactive
         inner?.isLongClickable = interactive
+        albumArt?.isClickable = interactive
         albumArt?.isLongClickable = interactive
         prevBtn?.isClickable = interactive
         prevBtn?.isLongClickable = interactive
@@ -854,6 +859,43 @@ class HotseatMusicChip @JvmOverloads constructor(
 
     companion object {
         private const val TAG = "HotseatMusicChip"
-        private const val MAX_ART_PX = 128
     }
+}
+
+private const val MAX_ART_PX = 128
+
+internal fun MediaMetadata.displayTitle(): String? =
+    getString(MediaMetadata.METADATA_KEY_TITLE)
+        ?: getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+
+internal fun MediaMetadata.displayArtist(): String? =
+    getString(MediaMetadata.METADATA_KEY_ARTIST)
+        ?: getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+
+internal fun extractRawArt(metadata: MediaMetadata?): Bitmap? = metadata?.let {
+    it.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+        ?: it.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        ?: it.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+}
+
+internal fun scaleArtBitmap(source: Bitmap): Bitmap? {
+    if (source.isRecycled) return null
+    val sw = if (source.config == Bitmap.Config.HARDWARE) {
+        source.copy(Bitmap.Config.ARGB_8888, false) ?: return null
+    } else {
+        source
+    }
+    val longest = maxOf(sw.width, sw.height)
+    if (longest <= MAX_ART_PX) return sw
+    val scale = MAX_ART_PX.toFloat() / longest
+    val scaled = Bitmap.createScaledBitmap(
+        sw,
+        (sw.width * scale).toInt().coerceAtLeast(1),
+        (sw.height * scale).toInt().coerceAtLeast(1),
+        true,
+    )
+    if (sw !== source && sw !== scaled) {
+        sw.recycle()
+    }
+    return scaled
 }

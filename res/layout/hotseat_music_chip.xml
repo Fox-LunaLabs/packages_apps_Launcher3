@@ -14,6 +14,7 @@
         android:layout_height="@dimen/compact_search_bar_height"
         android:layout_gravity="center"
         android:clickable="true"
+        android:contentDescription="@string/music_panel_title"
         android:focusable="true"
         android:longClickable="true"
         android:gravity="center_vertical"

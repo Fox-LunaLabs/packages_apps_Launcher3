@@ -176,6 +176,9 @@
     <string name="music_chip_play">Play</string>
     <string name="music_chip_pause">Pause</string>
     <string name="music_chip_next">Next track</string>
+    <string name="music_panel_title">Now playing</string>
+    <string name="music_panel_closed">Music player closed</string>
+    <string name="music_panel_open_app">Open music app</string>
     <string name="compact_search_bar_action_title">Compact search action</string>
     <string name="compact_search_bar_action_google">Google search</string>
     <string name="compact_search_bar_action_lens">Google Lens</string>
